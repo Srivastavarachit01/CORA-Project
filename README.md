@@ -1,1 +1,1 @@
-# CORA-Projecr
+# CORA-Project
