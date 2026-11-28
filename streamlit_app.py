@@ -113,14 +113,18 @@ def _ensure_local_backend(base_url: str) -> bool:
         return False
 
     app_dir = os.path.dirname(os.path.abspath(__file__))
+    env = os.environ.copy()
+    src_dir = os.path.join(app_dir, "src")
+    env["PYTHONPATH"] = f"{src_dir}{os.pathsep}{env.get('PYTHONPATH', '')}".rstrip(os.pathsep)
     subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", "8000"],
         cwd=app_dir,
+        env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
     )
-    for _ in range(20):
+    for _ in range(60):
         time.sleep(0.5)
         try:
             r = requests.get(f"{base_url}/health", timeout=1.5)
