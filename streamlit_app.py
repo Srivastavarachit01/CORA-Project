@@ -240,13 +240,13 @@ with tab_custom:
             st.session_state["custom_features"] = json.dumps(feats)
             st.session_state["custom_edges"] = json.dumps([src, dst])
 
-    features_raw = st.text_area("Node features (JSON array of arrays)", height=140, key="custom_features")
-    edges_raw = st.text_area("Edge indices — optional, shape [2, num_edges]", height=90, key="custom_edges")
+    features_raw = st.text_area("Node features (JSON array of arrays)", height=140, key="custom_features") or ""
+    edges_raw = st.text_area("Edge indices — optional, shape [2, num_edges]", height=90, key="custom_edges") or ""
 
     if st.button("Classify custom graph", key="run_custom"):
         try:
             features = json.loads(features_raw)
-            payload = {"node_features": features}
+            payload: dict = {"node_features": features}
             if edges_raw.strip():
                 payload["edge_indices"] = json.loads(edges_raw)
             res = requests.post(f"{api_base}/predict", json=payload, timeout=30)
