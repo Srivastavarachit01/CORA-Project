@@ -10,7 +10,9 @@ Run with:
 import json
 import os
 import random
+import subprocess
 import sys
+import time
 
 import pandas as pd
 import requests
@@ -87,14 +89,52 @@ st.markdown(
         background:#e3a548; color:#171207; border:none; font-weight:700; border-radius:9px;
         font-family:'JetBrains Mono', monospace; letter-spacing:0.02em;
     }
+    .stTextInput input, .stTextArea textarea, .stNumberInput input {
+        background:#161a22 !important; color:#e8e6df !important; border:1px solid #232733 !important;
+    }
+    p, li, label, .stCaption { color: #c7cbd6 !important; }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
+
+@st.cache_resource
+def _ensure_local_backend(base_url: str) -> bool:
+    """Start the local FastAPI ONNX backend automatically if localhost:8000 is not already up."""
+    try:
+        r = requests.get(f"{base_url}/health", timeout=1.5)
+        if r.ok:
+            return True
+    except Exception:
+        pass
+
+    if not base_url.startswith(("http://127.0.0.1:8000", "http://localhost:8000")):
+        return False
+
+    app_dir = os.path.dirname(os.path.abspath(__file__))
+    subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", "8000"],
+        cwd=app_dir,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    for _ in range(20):
+        time.sleep(0.5)
+        try:
+            r = requests.get(f"{base_url}/health", timeout=1.5)
+            if r.ok:
+                return True
+        except Exception:
+            continue
+    return False
+
+
 with st.sidebar:
     st.markdown("### Connection")
     api_base = st.text_input("API base URL", value=DEFAULT_API_URL).rstrip("/")
+    _ensure_local_backend(api_base)
 
     health_placeholder = st.empty()
     try:
