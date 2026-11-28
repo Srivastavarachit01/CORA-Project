@@ -10,10 +10,18 @@ Run with:
 import json
 import os
 import random
+import sys
 
 import pandas as pd
 import requests
 import streamlit as st
+from streamlit.runtime import exists as _st_runtime_exists
+
+if __name__ == "__main__" and not _st_runtime_exists():
+    from streamlit.web import cli as stcli
+
+    sys.argv = ["streamlit", "run", os.path.abspath(__file__)]
+    raise SystemExit(stcli.main())
 
 st.set_page_config(
     page_title="Cora GNN Systems Explorer",
@@ -96,7 +104,9 @@ with st.sidebar:
         providers = ", ".join(data.get("providers", [])) or "ready"
         health_placeholder.success(f"online · {providers} · {data.get('model_file', '')}")
     except Exception as exc:
-        health_placeholder.error(f"unreachable: {exc}")
+        health_placeholder.error(
+            f"API unreachable ({exc}). Start backend with: `.venv/bin/python main.py`"
+        )
 
     st.markdown("---")
     st.markdown("### Model")
